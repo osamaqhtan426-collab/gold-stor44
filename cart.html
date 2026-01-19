@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>سلة المشتريات الملكية - نظام SQLite</title>
+    <style>
+        :root { --gold: #d4af37; --bg: #1a1a1a; --card: #222; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: white; margin: 0; }
+        
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card);
+            padding: 15px;
+            margin: 10px auto;
+            border-radius: 10px;
+            border-right: 4px solid var(--gold);
+            width: 90%;
+            max-width: 600px;
+        }
+
+        .total-card {
+            margin: 30px auto;
+            max-width: 500px;
+            text-align: center;
+            border: 2px solid var(--gold);
+            padding: 20px;
+            border-radius: 15px;
+            background: #111;
+        }
+
+        .buy-btn {
+            background: var(--gold);
+            color: black;
+            font-weight: bold;
+            border: none;
+            padding: 15px 30px;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            width: 100%;
+        }
+
+        .buy-btn:disabled { background: #555; cursor: not-allowed; }
+
+        .currency-select {
+            background: #333;
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            padding: 5px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="sideNav" class="sidebar">
+        <a href="javascript:void(0)" onclick="closeNav()" style="font-size:30px">× إغلاق</a>
+        <a href="index.html">🏠 العودة للمتجر</a>
+        <a href="#" onclick="clearCart()">🗑️ تفريغ السلة</a>
+    </div>
+
+    <div class="live-bar">
+        <button class="open-btn" onclick="openNav()">☰</button>
+        <span style="color: var(--gold); font-weight: bold;">🛒 سلة المشتريات الملكية</span>
+        <select id="cartCurrency" class="currency-select" onchange="renderCart()">
+            <option value="SAR">🇸🇦 SAR</option>
+            <option value="USD">🇺🇸 USD</option>
+        </select>
+    </div>
+
+    <div class="container" id="cartItems">
+        </div>
+
+    <div class="total-card">
+        <h2 id="totalSec">الإجمالي: <span id="totalP" style="color: var(--gold);">0</span> <span id="currText">SAR</span></h2>
+        <button class="buy-btn" id="checkoutBtn" onclick="processCheckout()">✅ إتمام الشراء وحفظ الطلب</button>
+    </div>
+
+    <script>
+        // جلب أسعار الصرف من الإعدادات أو استخدام قيم افتراضية
+        const settings = JSON.parse(localStorage.getItem('globalSettings')) || { usd: 3.75 };
+        
+        function openNav() { document.getElementById("sideNav").style.width = "250px"; }
+        function closeNav() { document.getElementById("sideNav").style.width = "0"; }
+
+        function renderCart() {
+            let cart = JSON.parse(localStorage.getItem('myCart')) || [];
+            let curr = document.getElementById('cartCurrency').value;
+            let total = 0;
+
+            if (cart.length === 0) {
+                document.getElementById('cartItems').innerHTML = "<h3 style='text-align:center; margin-top:50px;'>السلة فارغة حالياً..</h3>";
+                document.getElementById('checkoutBtn').disabled = true;
+                document.getElementById('totalP').innerText = "0";
+                return;
+            }
+
+            document.getElementById('checkoutBtn').disabled = false;
+            document.getElementById('cartItems').innerHTML = cart.map((item, index) => {
+                // تحويل السعر بناءً على العملة المختارة
+                let priceValue = parseFloat(item.price);
+                if (curr === 'USD') priceValue = priceValue / settings.usd;
+                
+                total += priceValue;
+
+                return `
+                    <div class="cart-item">
+                        <div>
+                            <h4 style="margin:0;">${item.name}</h4>
+                            <small style="color:#aaa;">الوزن: ${item.weight} جرام | عيار: ${item.karat}</small>
+                        </div>
+                        <div style="text-align: left;">
+                            <p style="color: var(--gold); font-weight: bold; margin:0;">${priceValue.toLocaleString(undefined, {minimumFractionDigits: 2})} ${curr}</p>
+                            <button onclick="removeItem(${index})" style="background:none; color:#ff4d4d; border:none; cursor:pointer; font-size:12px;">[حذف]</button>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            document.getElementById('totalP').innerText = total.toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('currText').innerText = curr;
+        }
+
+        function removeItem(index) {
+            let cart = JSON.parse(localStorage.getItem('myCart'));
+            cart.splice(index, 1);
+            localStorage.setItem('myCart', JSON.stringify(cart));
+            renderCart();
+        }
+
+        function clearCart() {
+            if(confirm("هل أنت متأكد من تفريغ السلة؟")) {
+                localStorage.removeItem('myCart');
+                renderCart();
+                closeNav();
+            }
+        }
+
+        // --- الربط مع سيرفر SQLite ---
+        async function processCheckout() {
+            const user = JSON.parse(localStorage.getItem('currentUser'));
+            const cart = JSON.parse(localStorage.getItem('myCart'));
+            const curr = document.getElementById('cartCurrency').value;
+
+            if (!user) {
+                alert("يرجى تسجيل الدخول أولاً لإتمام الشراء");
+                window.location.href = 'login.html';
+                return;
+            }
+
+            if (!cart || cart.length === 0) return;
+
+            // تجهيز البيانات للسيرفر
+            const orderData = {
+                customer: user.username,
+                items: cart.map(item => ({
+                    name: item.name,
+                    price: item.price // نرسل السعر الأصلي (SAR) والسيرفر يتعامل معه
+                })),
+                currency: curr
+            };
+
+            try {
+                const response = await fetch('http://localhost:3000/api/checkout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(orderData)
+                });
+
+                if (response.ok) {
+                    alert('✅ تم تسجيل طلبك بنجاح في قاعدة بيانات SQLite!');
+                    localStorage.removeItem('myCart');
+                    window.location.href = 'index.html';
+                } else {
+                    alert('❌ فشل تسجيل الطلب في السيرفر');
+                }
+            } catch (error) {
+                alert("❌ فشل الاتصال بالسيرفر. تأكد من تشغيل server.js");
+            }
+        }
+
+        window.onload = renderCart;
+    </script>
+</body>
+</html>

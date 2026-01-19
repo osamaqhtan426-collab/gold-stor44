@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دخول المتجر الملكي - نظام SQLite</title>
+    <style>
+        :root { --gold: #d4af37; --bg: #1a1a1a; --card: #222; }
+        body { background-color: var(--bg); color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; }
+        .login-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .card { 
+            width: 100%; 
+            max-width: 400px; 
+            background: var(--card);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid var(--gold); 
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.15); 
+            text-align: center;
+        }
+        input { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 10px 0; 
+            background: #333; 
+            border: 1px solid #444; 
+            color: white; 
+            border-radius: 8px; 
+            box-sizing: border-box;
+            outline: none;
+        }
+        input:focus { border-color: var(--gold); }
+        .buy-btn { 
+            width: 100%; 
+            padding: 12px; 
+            border: none; 
+            border-radius: 8px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+        .btn-gold { background: var(--gold); color: black; }
+        .btn-gold:hover { background: #b8962e; }
+        .btn-outline { background: transparent; border: 1px solid var(--gold); color: var(--gold); }
+        .btn-outline:hover { background: rgba(212, 175, 55, 0.1); }
+        .btn-success { background: #28a745; color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="login-container">
+        <div class="card">
+            <div style="margin-bottom: 25px;">
+                <h1 style="color: var(--gold); margin: 0; font-size: 50px;">👑</h1>
+                <h2 style="margin: 10px 0;">المتجر الملكي</h2>
+                <p style="color: #888; font-size: 14px;">أهلاً بك في عالم الفخامة</p>
+            </div>
+
+            <div id="loginSection">
+                <input type="text" id="user" placeholder="اسم المستخدم">
+                <input type="password" id="pass" placeholder="كلمة المرور">
+                <button class="buy-btn btn-gold" onclick="login()">🔐 تسجيل الدخول</button>
+                
+                <div style="margin: 20px 0; display: flex; align-items: center; text-align: center;">
+                    <hr style="flex: 1; border: 0; border-top: 1px solid #444;">
+                    <span style="padding: 0 10px; color: #aaa; font-size: 12px;">ليس لديك حساب؟</span>
+                    <hr style="flex: 1; border: 0; border-top: 1px solid #444;">
+                </div>
+                
+                <button class="buy-btn btn-outline" onclick="toggleAuth()">✨ إنشاء حساب جديد</button>
+            </div>
+
+            <div id="registerSection" style="display: none;">
+                <h3 style="color: var(--gold); margin-bottom: 15px;">انضم إلى عملائنا المميزين</h3>
+                <input type="text" id="regUser" placeholder="اسم المستخدم الجديد">
+                <input type="password" id="regPass" placeholder="كلمة المرور">
+                <input type="tel" id="regPhone" placeholder="رقم الجوال">
+                <button class="buy-btn btn-success" onclick="register()">✅ تأكيد الانضمام</button>
+                <button class="buy-btn" style="background: transparent; color: #aaa;" onclick="toggleAuth()">العودة لتسجيل الدخول</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:3000";
+
+        // التحقق من الجلسة عند فتح الصفحة
+        window.onload = () => {
+            const user = JSON.parse(localStorage.getItem('currentUser'));
+            if (user) {
+                // توجيه تلقائي إذا كان المستخدم مسجل دخوله بالفعل
+                window.location.href = user.role === 'Admin' ? 'admin.html' : 'index.html';
+            }
+        };
+
+        function toggleAuth() {
+            const loginSection = document.getElementById('loginSection');
+            const regSection = document.getElementById('registerSection');
+            const isLoginVisible = loginSection.style.display !== "none";
+            
+            loginSection.style.display = isLoginVisible ? "none" : "block";
+            regSection.style.display = isLoginVisible ? "block" : "none";
+        }
+
+        async function register() {
+            const username = document.getElementById('regUser').value;
+            const password = document.getElementById('regPass').value;
+            const phone = document.getElementById('regPhone').value;
+
+            if (!username || !password || !phone) return alert("⚠️ أكمل جميع البيانات");
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, phone, role: 'Customer' })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    alert("✅ تم التسجيل بنجاح! يمكنك الآن الدخول.");
+                    toggleAuth();
+                } else {
+                    alert("❌ " + (data.message || "خطأ في التسجيل"));
+                }
+            } catch (error) {
+                alert("❌ فشل الاتصال بالسيرفر");
+            }
+        }
+
+        async function login() {
+            const username = document.getElementById('user').value;
+            const password = document.getElementById('pass').value;
+
+            if (!username || !password) return alert("⚠️ أدخل اسم المستخدم وكلمة المرور");
+
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    // تخزين بيانات المستخدم (الاسم والرتبة) للاستخدام في الصفحات الأخرى
+                    localStorage.setItem('currentUser', JSON.stringify(data.user));
+                    
+                    // التوجيه بناءً على الرتبة المرجعة من السيرفر (Admin أو Customer)
+                    if (data.user.role === "Admin") {
+                        window.location.href = 'admin.html';
+                    } else {
+                        window.location.href = 'index.html';
+                    }
+                } else {
+                    alert("❌ " + (data.message || "بيانات الدخول غير صحيحة"));
+                }
+            } catch (error) {
+                console.error("Login Error:", error);
+                alert("❌ تعذر الاتصال بالسيرفر، تأكد من تشغيل ملف server.js في الـ Terminal");
+            }
+        }
+    </script>
+</body>
+</html>

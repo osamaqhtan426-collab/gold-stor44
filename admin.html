@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم الملكية - الإدارة المتقدمة</title>
+    <style>
+        :root { 
+            --gold: #d4af37; 
+            --silver: #c0c0c0;
+            --diamond: #b2ebf2; 
+            --bg: #0f0f0f; 
+            --card: #1a1a1a; 
+            --gold-ingot: linear-gradient(135deg, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
+            --silver-ingot: linear-gradient(135deg, #757575, #e0e0e0, #9e9e9e, #f5f5f5, #757575);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: var(--bg); color: white; margin: 0; direction: rtl; }
+        
+        .hamburger-btn { background: none; border: none; cursor: pointer; display: flex; flex-direction: column; gap: 5px; padding: 10px; }
+        .hamburger-btn div { width: 25px; height: 3px; background-color: var(--gold); border-radius: 2px; transition: var(--transition); }
+        .hamburger-btn:hover div { transform: scaleX(1.2); background-color: #fff; }
+
+        .sidebar { height: 100%; width: 0; position: fixed; z-index: 1000; top: 0; right: 0; background-color: #111; overflow-x: hidden; transition: 0.5s; padding-top: 60px; border-left: 2px solid var(--gold); }
+        .sidebar a { padding: 10px 25px; text-decoration: none; font-size: 18px; color: #818181; display: block; transition: 0.3s; text-align: right; }
+        .sidebar a:hover { color: var(--gold); background: rgba(212, 175, 55, 0.1); }
+
+        .admin-section { display: none; width: 100%; max-width: 1000px; margin: 20px auto; padding: 20px; animation: fadeIn 0.4s; }
+        .active-section { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .card { background: var(--card); padding: 25px; border-radius: 15px; border: 1px solid rgba(212,175,55,0.3); box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-bottom: 25px; }
+        input, select, textarea { width: 100%; padding: 12px; margin: 8px 0; background: #252525; border: 1px solid #333; color: white; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
+        input:focus { border-color: var(--gold); outline: none; }
+        
+        .data-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1.5fr; background: #222; padding: 15px; margin-bottom: 10px; border-radius: 10px; align-items: center; gap: 10px; border-right: 4px solid var(--gold); }
+        .buy-btn { background: linear-gradient(135deg, var(--gold), #aa8c2c); color: black; font-weight: bold; border: none; padding: 14px; width: 100%; cursor: pointer; border-radius: 10px; margin-top: 10px; transition: 0.3s; }
+        .buy-btn:hover { transform: scale(1.02); box-shadow: 0 5px 15px rgba(212,175,55,0.3); }
+
+        .live-bar { background: #111; padding: 10px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--gold); position: sticky; top: 0; z-index: 100; }
+
+        .preview-grid { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; }
+        .preview-card { width: 220px; background: #1a1a1a; border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 12px; padding: 15px; text-align: center; position: relative; overflow: hidden; }
+        
+        .ingot-preview {
+            width: 70px; height: 110px; margin: 10px auto;
+            background: var(--gold-ingot); border-radius: 5px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            box-shadow: 3px 5px 10px rgba(0,0,0,0.5); position: relative;
+        }
+        .ingot-preview div { font-size: 8px; color: rgba(0,0,0,0.4); font-weight: bold; }
+
+        .diamond-overlay-preview { position: absolute; bottom: 5px; right: 5px; font-size: 15px; }
+        .diamond-icon-preview { font-size: 45px; margin: 15px 0 5px; display: block; filter: drop-shadow(0 0 10px var(--diamond)); }
+        .carat-badge { background: rgba(178, 235, 242, 0.2); color: var(--diamond); font-size: 10px; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-bottom: 10px; border: 1px solid rgba(178, 235, 242, 0.3); }
+
+        .preview-card.silver-type .ingot-preview { background: var(--silver-ingot); }
+        .preview-card.diamond-type { border-color: var(--diamond); }
+        .preview-card.mixed-type { border-color: var(--diamond); box-shadow: 0 0 15px rgba(178, 235, 242, 0.2); }
+
+        .preview-card .badge { position: absolute; top: 8px; right: 8px; background: var(--gold); color: black; font-size: 9px; padding: 2px 6px; border-radius: 4px; font-weight: bold; z-index: 2; }
+        .preview-card h4 { margin: 10px 0 5px; font-size: 0.95rem; }
+        .preview-card .price { color: var(--gold); font-size: 1rem; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="sideNav" class="sidebar">
+        <a href="javascript:void(0)" onclick="closeNav()" style="font-size:30px">× إغلاق</a>
+        <a href="#" onclick="showSection('addProdSec')">📦 إدارة الأصناف</a>
+        <a href="#" onclick="showShopPreview()">👁️ معاينة المتجر</a>
+        <a href="#" onclick="showSection('manageUsersSec')">👥 إدارة المستخدمين</a>
+        <a href="#" onclick="showSection('salesSec')">📊 سجل المبيعات</a>
+        <hr style="border-color: #333;">
+        <a href="#" onclick="logout()">🚪 خروج</a>
+    </div>
+
+    <div class="live-bar">
+        <div style="display: flex; align-items: center;">
+            <button class="hamburger-btn" onclick="openNav()">
+                <div></div><div></div><div></div>
+            </button>
+            <span id="sectionTitle" style="color: var(--gold); font-weight: bold; margin-right: 10px;">👑 لوحة التحكم الملكية</span>
+        </div>
+        <button onclick="location.href='index.html'" style="background:transparent; color:var(--gold); border:1px solid var(--gold); padding:5px 15px; border-radius:8px; cursor:pointer;">عرض المتجر</button>
+    </div>
+
+    <div class="container">
+        <div id="addProdSec" class="admin-section active-section">
+            <div class="card">
+                <h3 style="color:var(--gold); margin-top:0;">➕ إضافة قطعة ملكية جديدة</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <input type="text" id="pName" placeholder="اسم القطعة">
+                    <select id="pCategory" onchange="updateKaratList()">
+                        <option value="ذهب">ذهب</option>
+                        <option value="فضة">فضة</option>
+                        <option value="الماس">ألماس</option>
+                        <option value="طقم ذهب مع الماس">ذهب مع الماس</option>
+                    </select>
+                    <select id="pKarat"></select>
+                    <input type="number" step="0.01" id="pWeight" placeholder="الوزن بالجرام">
+                    <input type="number" step="0.01" id="pCarat" placeholder="وزن الألماس (قيراط) - اختياري">
+                    <select id="pCurr"><option value="SAR">ريال سعودي</option><option value="USD">دولار أمريكي</option></select>
+                    <input type="number" id="pPrice" placeholder="السعر الإجمالي" style="grid-column: span 2;">
+                    <textarea id="pDesc" style="grid-column: span 2;" placeholder="وصف المنتج..." rows="3"></textarea>
+                </div>
+                <button class="buy-btn" onclick="saveProduct()">حفظ في قاعدة البيانات ✨</button>
+            </div>
+            <div class="card">
+                <h4 style="color:var(--gold)">📦 الأصناف الحالية</h4>
+                <div id="pList"></div>
+            </div>
+        </div>
+
+        <div id="manageUsersSec" class="admin-section">
+            <div class="card">
+                <h3 style="color:var(--gold); margin-top:0;">👥 إدارة المستخدمين</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <input type="text" id="uName" placeholder="الاسم">
+                    <input type="password" id="uPass" placeholder="كلمة المرور">
+                    <input type="text" id="uPhone" placeholder="الجوال">
+                    <select id="uRole">
+                        <option value="Customer">زبون (Customer)</option>
+                        <option value="Admin">مدير (Admin)</option>
+                    </select>
+                </div>
+                <button class="buy-btn" onclick="handleUserSubmit()">حفظ المستخدم الجديد</button>
+            </div>
+            <div class="card">
+                <h4 style="color:var(--gold)">👥 قائمة الحسابات الحالية</h4>
+                <div id="uList"></div>
+            </div>
+        </div>
+
+        <div id="previewSec" class="admin-section">
+            <div class="card">
+                <h3 style="color:var(--gold)">👁️ معاينة المنتجات (شكل الزبون)</h3>
+                <div id="previewContainer" class="preview-grid"></div>
+            </div>
+        </div>
+
+        <div id="salesSec" class="admin-section">
+            <div class="card">
+                <h3 style="color:var(--gold)">📊 سجل المبيعات</h3>
+                <div id="salesList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:3000";
+
+        function openNav() { document.getElementById("sideNav").style.width = "250px"; }
+        function closeNav() { document.getElementById("sideNav").style.width = "0"; }
+
+        function showSection(id) {
+            document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active-section'));
+            document.getElementById(id).classList.add('active-section');
+            closeNav();
+            if(id === 'manageUsersSec') loadUsers();
+            if(id === 'addProdSec') loadProducts();
+            if(id === 'salesSec') loadSales();
+        }
+
+        function updateKaratList() {
+            const cat = document.getElementById('pCategory').value;
+            const karatBox = document.getElementById('pKarat');
+            karatBox.innerHTML = '';
+            let options = (cat === 'ذهب' || cat.includes('طقم')) ? ['24','22','21','18'] : (cat === 'فضة' ? ['925','999'] : ['نقي','VVS']);
+            options.forEach(o => karatBox.innerHTML += `<option value="${o}">${o}</option>`);
+        }
+
+        /* --- دالة إضافة المستخدم (المصلحة) --- */
+        async function handleUserSubmit() {
+            const username = document.getElementById('uName').value;
+            const password = document.getElementById('uPass').value;
+            const phone = document.getElementById('uPhone').value;
+            const role = document.getElementById('uRole').value;
+
+            if (!username || !password) {
+                return alert("⚠️ يرجى إدخال اسم المستخدم وكلمة المرور");
+            }
+
+            const userData = { username, password, phone, role };
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(userData)
+                });
+
+                if (response.ok) {
+                    alert("✅ تم إضافة المستخدم بنجاح");
+                    document.getElementById('uName').value = "";
+                    document.getElementById('uPass').value = "";
+                    document.getElementById('uPhone').value = "";
+                    loadUsers();
+                } else {
+                    const errorData = await response.json();
+                    alert("❌ خطأ: " + (errorData.message || "فشلت الإضافة"));
+                }
+            } catch (err) {
+                alert("❌ فشل الاتصال بالسيرفر");
+            }
+        }
+
+        async function saveProduct() {
+            const carat = document.getElementById('pCarat').value;
+            const data = {
+                name: document.getElementById('pName').value,
+                category: document.getElementById('pCategory').value,
+                weight: document.getElementById('pWeight').value,
+                karat: document.getElementById('pKarat').value,
+                price: document.getElementById('pPrice').value,
+                currency: document.getElementById('pCurr').value,
+                desc: carat ? `${carat} قيراط - ${document.getElementById('pDesc').value}` : document.getElementById('pDesc').value
+            };
+            await fetch(`${API_URL}/api/add-product`, {
+                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+            });
+            alert("✅ تم الحفظ"); loadProducts();
+        }
+
+        async function loadProducts() {
+            const res = await fetch(`${API_URL}/api/products`);
+            const products = await res.json();
+            document.getElementById('pList').innerHTML = products.map(p => `
+                <div class="data-row">
+                    <span><b>${p.name}</b></span>
+                    <span>${p.category}</span>
+                    <span>${p.weight}g</span>
+                    <span style="color:var(--gold)">${p.price}</span>
+                    <button class="buy-btn" style="padding:5px; margin:0; background:#ff4d4d; color:white;" onclick="deleteItem('products', ${p.id})">حذف</button>
+                </div>`).join('');
+        }
+
+        async function showShopPreview() {
+            showSection('previewSec');
+            const res = await fetch(`${API_URL}/api/products`);
+            const products = await res.json();
+            document.getElementById('previewContainer').innerHTML = products.map(p => {
+                const cat = p.category || "";
+                const isDiamondOnly = cat === "الماس" || cat === "ألماس";
+                const isMixed = cat.includes("ذهب") && (cat.includes("الماس") || cat.includes("ألماس"));
+                const isSilver = cat.includes("فضة");
+                const caratMatch = p.description ? p.description.match(/(\d+(\.\d+)?)\s*قيراط/) : null;
+                const caratVal = caratMatch ? caratMatch[0] : "";
+                let typeClass = isMixed ? "mixed-type" : (isDiamondOnly ? "diamond-type" : (isSilver ? "silver-type" : ""));
+                
+                return `
+                <div class="preview-card ${typeClass}">
+                    <span class="badge">${p.category}</span>
+                    ${isDiamondOnly ? `
+                        <div class="diamond-icon-preview">💎</div>
+                        ${caratVal ? `<span class="carat-badge">${caratVal}</span>` : ''}
+                    ` : `
+                        <div class="ingot-preview">
+                            <div>FINE</div><div style="font-size:12px">999.9</div><div>${p.weight}g</div>
+                            ${isMixed ? `<div class="diamond-overlay-preview">💎</div>` : ''}
+                        </div>
+                        ${isMixed && caratVal ? `<span class="carat-badge">${caratVal}</span>` : ''}
+                    `}
+                    <h4>${p.name}</h4>
+                    <div class="price">${p.price} ${p.currency}</div>
+                </div>`;
+            }).join('');
+        }
+
+        async function loadUsers() {
+            const res = await fetch(`${API_URL}/users`);
+            const users = await res.json();
+            document.getElementById('uList').innerHTML = users.map(u => `
+                <div class="data-row">
+                    <span><b>${u.username}</b></span>
+                    <span>${u.role}</span>
+                    <span>${u.phone}</span>
+                    <span></span>
+                    <button class="buy-btn" style="padding:5px; margin:0; background:#ff4d4d; color:white;" onclick="deleteItem('users', ${u.id})">🗑️</button>
+                </div>`).join('');
+        }
+
+        async function loadSales() {
+            const res = await fetch(`${API_URL}/api/sales`);
+            const sales = await res.json();
+            document.getElementById('salesList').innerHTML = sales.map(s => `
+                <div class="data-row" style="grid-template-columns: 1fr 2fr 1fr 1fr 0.5fr;">
+                    <span>👤 ${s.customer}</span><span>📦 ${s.productName}</span><span>💰 ${s.price}</span><span>📅 ${s.date}</span>
+                </div>`).join('');
+        }
+
+        async function deleteItem(type, id) {
+            if(!confirm("هل أنت متأكد من الحذف؟")) return;
+            await fetch(`${API_URL}${type === 'users' ? '/users/' : '/api/products/'}${id}`, { method: 'DELETE' });
+            type === 'users' ? loadUsers() : loadProducts();
+        }
+
+        function logout() { localStorage.removeItem('currentUser'); window.location.href = 'login.html'; }
+        window.onload = () => { loadProducts(); updateKaratList(); };
+    </script>
+</body>
+</html>

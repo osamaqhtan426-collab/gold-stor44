@@ -1,0 +1,82 @@
+{
+  "users": [
+    {
+      "id": 1768689402078,
+      "username": "اسامه قحطون",
+      "password": "426",
+      "phone": "4556466",
+      "role": "Customer"
+    },
+    {
+      "id": 1768690328835,
+      "username": "حسين",
+      "password": "1010",
+      "phone": "0500907209",
+      "role": "Customer"
+    },
+    {
+      "id": 1768690358923,
+      "username": "اسامه",
+      "password": "4040",
+      "phone": "4040",
+      "role": "Admin"
+    },
+    {
+      "id": 1768691025440,
+      "username": "admin",
+      "password": "123",
+      "phone": "",
+      "role": "Customer"
+    },
+    {
+      "id": 1768691207392,
+      "username": "محمد حسين",
+      "password": "5050",
+      "phone": "",
+      "role": "Customer"
+    }
+  ],
+  "products": [
+    {
+      "id": 1768689380899,
+      "name": "سبيكة 10 جرام",
+      "price": "123688"
+    },
+    {
+      "id": 1768690302130,
+      "name": "سبيكة 10 جرام",
+      "price": "546"
+    },
+    {
+      "id": 1768690400380,
+      "name": "سبيكة ",
+      "price": ""
+    }
+  ],
+  "sales": [
+    {
+      "id": 1768690985435,
+      "customer": "حسين",
+      "productName": "سبيكة 10 جرام",
+      "price": 123688,
+      "currency": "SAR",
+      "date": "١٨‏/١‏/٢٠٢٦، ٢:٠٣:٠٥ ص"
+    },
+    {
+      "id": 1768690985553,
+      "customer": "حسين",
+      "productName": "سبيكة 10 جرام",
+      "price": 546,
+      "currency": "SAR",
+      "date": "١٨‏/١‏/٢٠٢٦، ٢:٠٣:٠٥ ص"
+    },
+    {
+      "id": 1768691880214,
+      "customer": "حسين",
+      "productName": "سبيكة 10 جرام",
+      "price": 123688,
+      "currency": "SAR",
+      "date": "١٨‏/١‏/٢٠٢٦، ٢:١٨:٠٠ ص"
+    }
+  ]
+}
